@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { useTheme } from "next-themes";
-import { ArrowLeft, Moon, Sparkles, Sun, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ChevronDown, FileText, Moon, Sparkles, Sun, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { getClientSessionId, SESSION_HEADER } from "@/lib/session";
 import { streamScreening } from "@/lib/screening-client";
 import type { HarnessEvent, TodoItem } from "@/lib/agent/events";
@@ -47,6 +48,7 @@ export function ScreenerApp() {
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [runMeta, setRunMeta] = useState({ candidateName: "", jobTitle: "" });
+  const [showInputs, setShowInputs] = useState(false);
 
   const [history, setHistory] = useState<ScreeningSummaryRow[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -279,10 +281,46 @@ export function ScreenerApp() {
                     <h2 className="truncate text-lg font-semibold tracking-tight">{runMeta.candidateName}</h2>
                     <p className="truncate text-sm text-muted-foreground">{runMeta.jobTitle}</p>
                   </div>
+                  <Button variant="ghost" size="sm" onClick={() => setShowInputs((v) => !v)}>
+                    <FileText className="size-4" />
+                    {showInputs ? "Hide inputs" : "View inputs"}
+                    <ChevronDown className={cn("size-4 transition-transform", showInputs && "rotate-180")} />
+                  </Button>
                   <Button variant="outline" size="sm" onClick={newScreening} className="hidden md:inline-flex">
                     New screening
                   </Button>
                 </div>
+
+                <AnimatePresence initial={false}>
+                  {showInputs ? (
+                    <motion.div
+                      key="inputs"
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: "auto" }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="grid gap-4 rounded-2xl bg-card p-4 shadow-sm ring-1 ring-foreground/10 md:grid-cols-2">
+                        <div className="min-w-0">
+                          <h4 className="mb-1.5 text-[0.7rem] font-semibold tracking-widest text-muted-foreground uppercase">
+                            Job description
+                          </h4>
+                          <pre className="max-h-64 overflow-auto rounded-lg bg-muted/40 p-3 text-xs leading-relaxed whitespace-pre-wrap">
+                            {values.jobDescription || "—"}
+                          </pre>
+                        </div>
+                        <div className="min-w-0">
+                          <h4 className="mb-1.5 text-[0.7rem] font-semibold tracking-widest text-muted-foreground uppercase">
+                            Candidate resume
+                          </h4>
+                          <pre className="max-h-64 overflow-auto rounded-lg bg-muted/40 p-3 text-xs leading-relaxed whitespace-pre-wrap">
+                            {values.resumeText || "—"}
+                          </pre>
+                        </div>
+                      </div>
+                    </motion.div>
+                  ) : null}
+                </AnimatePresence>
 
                 <AnimatePresence>
                   {error ? (

@@ -27,7 +27,8 @@ interface ScreeningFormProps {
 
 export function ScreeningForm({ values, onChange, onRun, onLoadSample, running }: ScreeningFormProps) {
   const [resumeTab, setResumeTab] = useState<"paste" | "upload">("paste");
-  const canRun = values.jobDescription.trim().length > 0 && values.resumeText.trim().length > 0;
+  // Require enough text to be a real JD/resume (also guards against spam like "ss").
+  const canRun = values.jobDescription.trim().length >= 40 && values.resumeText.trim().length >= 40;
 
   return (
     <div className="overflow-hidden rounded-2xl bg-card text-card-foreground shadow-xl shadow-black/20 ring-1 ring-foreground/10">

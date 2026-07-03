@@ -46,14 +46,31 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  const jobTitle = (body.jobTitle ?? "").trim();
-  const jobDescription = (body.jobDescription ?? "").trim();
-  const candidateName = (body.candidateName ?? "").trim();
-  const resumeText = (body.resumeText ?? "").trim();
+  // Cap input length to bound cost/latency (huge pastes would run up the bill).
+  const jobTitle = (body.jobTitle ?? "").trim().slice(0, 300);
+  const jobDescription = (body.jobDescription ?? "").trim().slice(0, 15000);
+  const candidateName = (body.candidateName ?? "").trim().slice(0, 200);
+  const resumeText = (body.resumeText ?? "").trim().slice(0, 20000);
 
   if (!jobDescription || !resumeText) {
     return Response.json(
       { error: "Both a job description and a resume are required." },
+      { status: 400 },
+    );
+  }
+
+  // Reject obviously-too-short / spam input before spending any model calls.
+  const MIN_JD = 40;
+  const MIN_RESUME = 40;
+  if (jobDescription.length < MIN_JD) {
+    return Response.json(
+      { error: "The job description is too short to screen — paste the full posting (requirements and responsibilities)." },
+      { status: 400 },
+    );
+  }
+  if (resumeText.length < MIN_RESUME) {
+    return Response.json(
+      { error: "The resume is too short to screen — paste the full CV, or upload it." },
       { status: 400 },
     );
   }
